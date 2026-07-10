@@ -24,7 +24,7 @@ const MAX_ENHANCERS = 3;
 
 // Tracked social media domains
 const TRACKED_DOMAINS = [
-  'twitter.com', 'x.com', 'instagram.com', 'youtube.com', 'facebook.com', 
+  'twitter.com', 'x.com', 'youtube.com', 'facebook.com', 
   'reddit.com', 'tiktok.com', 'linkedin.com', 'pinterest.com', 
   'snapchat.com', 'tumblr.com', 'twitch.tv', 'threads.net'
 ];

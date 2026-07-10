@@ -14,7 +14,6 @@
   var TRACKED_DOMAINS = [
     "twitter.com",
     "x.com",
-    "instagram.com",
     "youtube.com",
     "facebook.com",
     "reddit.com",
