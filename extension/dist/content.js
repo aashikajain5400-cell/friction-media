@@ -27,9 +27,25 @@
     z-index: 2147483647 !important;
     pointer-events: none !important;
   `;
-    document.documentElement.appendChild(overlayHost);
+    const targetParent = document.body || document.documentElement;
+    targetParent.appendChild(overlayHost);
     shadowRoot = overlayHost.attachShadow({ mode: "closed" });
+    try {
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync(OVERLAY_STYLES);
+      shadowRoot.adoptedStyleSheets = [sheet];
+    } catch (e) {
+      console.warn("[DSD] Constructable Stylesheets not supported, fallback to style tag.");
+    }
     console.log("[DSD] Shadow DOM overlay host created");
+    const observer = new MutationObserver(() => {
+      if (!document.getElementById("dsd-overlay-host")) {
+        const parent = document.body || document.documentElement;
+        if (parent)
+          parent.appendChild(overlayHost);
+      }
+    });
+    observer.observe(document.documentElement, { childList: true, subtree: true });
   }
   var OVERLAY_STYLES = `
   /* \u2500\u2500 Base overlay (covers entire viewport) \u2500\u2500 */
@@ -226,14 +242,31 @@
       return;
     shadowRoot.innerHTML = "";
   }
+  function blockKeyboardScrolling(e) {
+    const keys = ["Space", "ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End"];
+    if (keys.includes(e.code) || keys.includes(e.key)) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }
+  }
+  function createOverlayHost() {
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    shadowRoot = host.attachShadow({ mode: "open" });
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(OVERLAY_STYLES);
+    shadowRoot.adoptedStyleSheets = [sheet];
+  }
   function renderOverlay(stateData) {
     if (!shadowRoot) {
       createOverlayHost();
     }
     clearOverlay();
-    const styleEl = document.createElement("style");
-    styleEl.textContent = OVERLAY_STYLES;
-    shadowRoot.appendChild(styleEl);
+    if (!shadowRoot.adoptedStyleSheets || shadowRoot.adoptedStyleSheets.length === 0) {
+      const styleEl = document.createElement("style");
+      styleEl.textContent = OVERLAY_STYLES;
+      shadowRoot.appendChild(styleEl);
+    }
     if (stateData.is_blocked) {
       if (badgeInterval) {
         clearInterval(badgeInterval);
@@ -243,6 +276,9 @@
       removeInvertedFilter();
       removeScrollInversion();
       removeExtremeFriction();
+      window.addEventListener("keydown", blockKeyboardScrolling, { capture: true });
+      window.addEventListener("wheel", blockKeyboardScrolling, { passive: false, capture: true });
+      window.addEventListener("touchmove", blockKeyboardScrolling, { passive: false, capture: true });
     } else if (stateData.state_machine === "PUNISHED") {
       renderPunishmentBadge(stateData);
       renderLiveTimer(stateData);
@@ -260,6 +296,9 @@
       removeInvertedFilter();
       removeScrollInversion();
       removeExtremeFriction();
+      window.removeEventListener("keydown", blockKeyboardScrolling, { capture: true });
+      window.removeEventListener("wheel", blockKeyboardScrolling, { capture: true });
+      window.removeEventListener("touchmove", blockKeyboardScrolling, { capture: true });
       document.documentElement.style.overflow = "";
       document.body.style.overflow = "";
       if (stateData.remaining_seconds <= 300 && stateData.remaining_seconds > 0) {

@@ -15,7 +15,6 @@
   "host_permissions": [
     "*://*.twitter.com/*", "*://twitter.com/*",
     "*://*.x.com/*", "*://x.com/*",
-    "*://*.instagram.com/*", "*://instagram.com/*",
     "*://*.youtube.com/*", "*://youtube.com/*",
     "*://*.facebook.com/*", "*://facebook.com/*",
     "*://*.reddit.com/*", "*://reddit.com/*",
@@ -37,7 +36,6 @@
       "matches": [
         "*://*.twitter.com/*", "*://twitter.com/*",
         "*://*.x.com/*", "*://x.com/*",
-        "*://*.instagram.com/*", "*://instagram.com/*",
         "*://*.youtube.com/*", "*://youtube.com/*",
         "*://*.facebook.com/*", "*://facebook.com/*",
         "*://*.reddit.com/*", "*://reddit.com/*",

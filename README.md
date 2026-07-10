@@ -60,7 +60,7 @@ The extension operates on a robust Service Worker and Content Script architectur
 ## 🌐 Supported Platforms
 
 Friction Media actively monitors and applies friction to the following platforms:
-`Twitter/X`, `Instagram`, `YouTube`, `Facebook`, `Reddit`, `TikTok`, `LinkedIn`, `Pinterest`, `Snapchat`, `Tumblr`, `Twitch`, and `Threads`.
+`Twitter/X`, `YouTube`, `Facebook`, `Reddit`, `TikTok`, `LinkedIn`, `Pinterest`, `Snapchat`, `Tumblr`, `Twitch`, and `Threads`.
 
 ---
 
