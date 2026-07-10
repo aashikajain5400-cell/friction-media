@@ -1,17 +1,14 @@
 "use strict";
 (() => {
   // src/background/background.js
-  var DAILY_LIMIT_SECONDS = 10;
+  var DAILY_LIMIT_SECONDS = 2700;
   var HEARTBEAT_INTERVAL_MS = 1e3;
   var GAP_THRESHOLD_MS = 15e3;
   var BAN_DURATION_MS = 3 * 24 * 60 * 60 * 1e3;
   var ENHANCER_OPTIONS = {
-    "5min": 30,
-    // Testing: 30 seconds instead of 5 * 60
-    "10min": 30,
-    // Testing: 30 seconds instead of 10 * 60
-    "30min": 30
-    // Testing: 30 seconds instead of 30 * 60
+    "5min": 300,
+    "10min": 600,
+    "30min": 1800
   };
   var MAX_ENHANCERS = 3;
   var TRACKED_DOMAINS = [
@@ -38,7 +35,9 @@
     extension_seconds: 0,
     state_machine: "FREE",
     today: (/* @__PURE__ */ new Date()).toISOString().slice(0, 10),
-    last_month: (/* @__PURE__ */ new Date()).getMonth()
+    last_month: (/* @__PURE__ */ new Date()).getMonth(),
+    enhancer_streak: 0,
+    last_enhancer_date: null
   };
   var heartbeatTimer = null;
   var lastTickTime = null;
@@ -110,12 +109,18 @@
       }
     }
   }
-  function imposeBan() {
-    console.log("[DSD] \u{1F6AB} IMPOSING BAN UNTIL MIDNIGHT");
-    const now = /* @__PURE__ */ new Date();
-    const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0);
+  function imposeBan(isThreeDay = false) {
+    console.log("[DSD] \u{1F6AB} IMPOSING BAN" + (isThreeDay ? " FOR 3 DAYS" : " UNTIL MIDNIGHT"));
+    let banUntil;
+    if (isThreeDay) {
+      banUntil = new Date(Date.now() + BAN_DURATION_MS);
+      state.enhancer_streak = 0;
+    } else {
+      const now = /* @__PURE__ */ new Date();
+      banUntil = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0);
+    }
     state.is_blocked = true;
-    state.blocked_until = nextMidnight.toISOString();
+    state.blocked_until = banUntil.toISOString();
     state.state_machine = "BANNED";
     saveState();
     broadcastToContentScripts({ type: "STATE_UPDATE", state: getPublicState() });
@@ -160,9 +165,15 @@
     state.last_active_timestamp = nowISO;
     const totalAllowed = DAILY_LIMIT_SECONDS + state.extension_seconds;
     if (state.daily_seconds >= totalAllowed && state.state_machine === "FREE") {
-      console.log("[DSD] \u23F0 Daily limit reached! Activating punishment.");
-      state.state_machine = "PUNISHED";
-      broadcastToContentScripts({ type: "STATE_UPDATE", state: getPublicState() });
+      if (state.enhancer_streak >= 3) {
+        console.log("[DSD] \u23F0 Daily limit reached! User has 3-day enhancer streak. Imposing 3-day ban.");
+        imposeBan(true);
+        return;
+      } else {
+        console.log("[DSD] \u23F0 Daily limit reached! Activating punishment.");
+        state.state_machine = "PUNISHED";
+        broadcastToContentScripts({ type: "STATE_UPDATE", state: getPublicState() });
+      }
     }
     saveState();
     broadcastToContentScripts({ type: "STATE_UPDATE", state: getPublicState() });
@@ -185,6 +196,22 @@
     const extraSeconds = ENHANCER_OPTIONS[duration];
     if (!extraSeconds)
       return;
+    const todayStr = state.today;
+    if (state.last_enhancer_date !== todayStr) {
+      if (state.last_enhancer_date) {
+        const yesterday = /* @__PURE__ */ new Date();
+        yesterday.setDate(yesterday.getDate() - 1);
+        const yesterdayStr = yesterday.toISOString().slice(0, 10);
+        if (state.last_enhancer_date === yesterdayStr) {
+          state.enhancer_streak += 1;
+        } else {
+          state.enhancer_streak = 1;
+        }
+      } else {
+        state.enhancer_streak = 1;
+      }
+      state.last_enhancer_date = todayStr;
+    }
     state.enhancers_remaining -= 1;
     state.extension_seconds += extraSeconds;
     state.state_machine = "FREE";
@@ -270,7 +297,9 @@
           last_month: (/* @__PURE__ */ new Date()).getMonth(),
           is_blocked: false,
           blocked_until: null,
-          state_machine: "FREE"
+          state_machine: "FREE",
+          enhancer_streak: 0,
+          last_enhancer_date: null
         };
         chrome.storage.local.clear(() => {
           saveState();

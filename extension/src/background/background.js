@@ -11,14 +11,14 @@
 // ──────────────────────────────────────────────
 // CONSTANTS
 // ──────────────────────────────────────────────
-const DAILY_LIMIT_SECONDS = 10;          // TESTING ONLY: 10 seconds (default is 1800 = 30 minutes)
+const DAILY_LIMIT_SECONDS = 2700;        // 45 minutes
 const HEARTBEAT_INTERVAL_MS = 1000;      // 1 second tick for smooth UI updates
 const GAP_THRESHOLD_MS = 15000;          // 15s gap = suspicious
 const BAN_DURATION_MS = 3 * 24 * 60 * 60 * 1000; // 3 days in ms
 const ENHANCER_OPTIONS = {
-  '5min': 30,  // Testing: 30 seconds instead of 5 * 60
-  '10min': 30, // Testing: 30 seconds instead of 10 * 60
-  '30min': 30  // Testing: 30 seconds instead of 30 * 60
+  '5min': 300,
+  '10min': 600,
+  '30min': 1800
 };
 const MAX_ENHANCERS = 3;
 
@@ -41,7 +41,9 @@ let state = {
   extension_seconds: 0,
   state_machine: 'FREE',
   today: new Date().toISOString().slice(0, 10),
-  last_month: new Date().getMonth()
+  last_month: new Date().getMonth(),
+  enhancer_streak: 0,
+  last_enhancer_date: null
 };
 
 let heartbeatTimer = null;
@@ -131,15 +133,20 @@ function checkBanExpiry() {
   }
 }
 
-function imposeBan() {
-  console.log('[DSD] 🚫 IMPOSING BAN UNTIL MIDNIGHT');
+function imposeBan(isThreeDay = false) {
+  console.log('[DSD] 🚫 IMPOSING BAN' + (isThreeDay ? ' FOR 3 DAYS' : ' UNTIL MIDNIGHT'));
   
-  // Calculate next midnight (12 AM)
-  const now = new Date();
-  const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0);
+  let banUntil;
+  if (isThreeDay) {
+    banUntil = new Date(Date.now() + BAN_DURATION_MS);
+    state.enhancer_streak = 0; // Reset streak after ban
+  } else {
+    const now = new Date();
+    banUntil = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0);
+  }
   
   state.is_blocked = true;
-  state.blocked_until = nextMidnight.toISOString();
+  state.blocked_until = banUntil.toISOString();
   state.state_machine = 'BANNED';
   saveState();
   broadcastToContentScripts({ type: 'STATE_UPDATE', state: getPublicState() });
@@ -201,9 +208,15 @@ function tick() {
   // ── Check daily limit ──
   const totalAllowed = DAILY_LIMIT_SECONDS + state.extension_seconds;
   if (state.daily_seconds >= totalAllowed && state.state_machine === 'FREE') {
-    console.log('[DSD] ⏰ Daily limit reached! Activating punishment.');
-    state.state_machine = 'PUNISHED';
-    broadcastToContentScripts({ type: 'STATE_UPDATE', state: getPublicState() });
+    if (state.enhancer_streak >= 3) {
+      console.log('[DSD] ⏰ Daily limit reached! User has 3-day enhancer streak. Imposing 3-day ban.');
+      imposeBan(true);
+      return;
+    } else {
+      console.log('[DSD] ⏰ Daily limit reached! Activating punishment.');
+      state.state_machine = 'PUNISHED';
+      broadcastToContentScripts({ type: 'STATE_UPDATE', state: getPublicState() });
+    }
   }
 
   saveState();
@@ -232,6 +245,25 @@ function useEnhancer(duration) {
 
   const extraSeconds = ENHANCER_OPTIONS[duration];
   if (!extraSeconds) return;
+
+  // Streak logic
+  const todayStr = state.today;
+  if (state.last_enhancer_date !== todayStr) {
+    if (state.last_enhancer_date) {
+      const yesterday = new Date();
+      yesterday.setDate(yesterday.getDate() - 1);
+      const yesterdayStr = yesterday.toISOString().slice(0, 10);
+      
+      if (state.last_enhancer_date === yesterdayStr) {
+        state.enhancer_streak += 1;
+      } else {
+        state.enhancer_streak = 1;
+      }
+    } else {
+      state.enhancer_streak = 1;
+    }
+    state.last_enhancer_date = todayStr;
+  }
 
   state.enhancers_remaining -= 1;
   state.extension_seconds += extraSeconds;
@@ -337,6 +369,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         is_blocked: false,
         blocked_until: null,
         state_machine: 'FREE',
+        enhancer_streak: 0,
+        last_enhancer_date: null
       };
       // Clear storage
       chrome.storage.local.clear(() => {

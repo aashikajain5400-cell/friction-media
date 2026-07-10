@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Doom Scrolling Detox",
+  "name": "Friction Media",
   "version": "1.0.0",
-  "description": "Track social media time, apply friction after 30 mins, and enforce a 3-day ban when enhancers run out.",
+  "description": "Add a friction to your social media",
 
   "permissions": [
     "storage",
