@@ -1,0 +1,19 @@
+{
+  "name": "doom-scrolling-detox",
+  "version": "1.0.0",
+  "description": "Chrome extension to detox from doom scrolling on social media",
+  "private": true,
+  "scripts": {
+    "build": "node esbuild.config.js",
+    "watch": "node esbuild.config.js --watch"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.39.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.19.0"
+  },
+  "allowScripts": {
+    "esbuild@0.19.12": true
+  }
+}

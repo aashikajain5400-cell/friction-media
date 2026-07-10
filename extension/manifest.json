@@ -1,0 +1,76 @@
+{
+  "manifest_version": 3,
+  "name": "Doom Scrolling Detox",
+  "version": "1.0.0",
+  "description": "Track social media time, apply friction after 30 mins, and enforce a 3-day ban when enhancers run out.",
+
+  "permissions": [
+    "storage",
+    "scripting",
+    "tabs",
+    "alarms",
+    "activeTab"
+  ],
+
+  "host_permissions": [
+    "*://*.twitter.com/*", "*://twitter.com/*",
+    "*://*.x.com/*", "*://x.com/*",
+    "*://*.instagram.com/*", "*://instagram.com/*",
+    "*://*.youtube.com/*", "*://youtube.com/*",
+    "*://*.facebook.com/*", "*://facebook.com/*",
+    "*://*.reddit.com/*", "*://reddit.com/*",
+    "*://*.tiktok.com/*", "*://tiktok.com/*",
+    "*://*.linkedin.com/*", "*://linkedin.com/*",
+    "*://*.pinterest.com/*", "*://pinterest.com/*",
+    "*://*.snapchat.com/*", "*://snapchat.com/*",
+    "*://*.tumblr.com/*", "*://tumblr.com/*",
+    "*://*.twitch.tv/*", "*://twitch.tv/*",
+    "*://*.threads.net/*", "*://threads.net/*"
+  ],
+
+  "background": {
+    "service_worker": "background.js"
+  },
+
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.twitter.com/*", "*://twitter.com/*",
+        "*://*.x.com/*", "*://x.com/*",
+        "*://*.instagram.com/*", "*://instagram.com/*",
+        "*://*.youtube.com/*", "*://youtube.com/*",
+        "*://*.facebook.com/*", "*://facebook.com/*",
+        "*://*.reddit.com/*", "*://reddit.com/*",
+        "*://*.tiktok.com/*", "*://tiktok.com/*",
+        "*://*.linkedin.com/*", "*://linkedin.com/*",
+        "*://*.pinterest.com/*", "*://pinterest.com/*",
+        "*://*.snapchat.com/*", "*://snapchat.com/*",
+        "*://*.tumblr.com/*", "*://tumblr.com/*",
+        "*://*.twitch.tv/*", "*://twitch.tv/*",
+        "*://*.threads.net/*", "*://threads.net/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Doom Scrolling Detox",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self';"
+  }
+}
